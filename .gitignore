@@ -1,0 +1,16 @@
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Downloads & sessions
+downloads/
+*.session
+session-*
+
+# Environment & local secrets
+.env
+.env.*
+*.log

@@ -1,0 +1,9 @@
+[project]
+name = "instagram-downloader"
+version = "0.1.0"
+description = "Clean, open-source Instagram media downloader CLI powered by Instaloader"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "instaloader>=4.14",
+]
