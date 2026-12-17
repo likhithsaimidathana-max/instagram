@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Instagram Bulk Downloader — Dashboard</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">IG</div>
+        <div>
+          <div class="brand-title">InstaVault</div>
+          <div class="brand-subtitle">Bulk Downloader</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Dashboard sections">
+        <button class="nav-item active" data-section="overview">
+          <span class="nav-dot"></span>Overview
+        </button>
+        <button class="nav-item" data-section="bulk">
+          <span class="nav-dot"></span>Bulk Download
+        </button>
+        <button class="nav-item" data-section="profile">
+          <span class="nav-dot"></span>Profile Download
+        </button>
+        <button class="nav-item" data-section="post">
+          <span class="nav-dot"></span>Post / Reel Download
+        </button>
+        <button class="nav-item" data-section="history">
+          <span class="nav-dot"></span>Download History
+        </button>
+        <button class="nav-item" data-section="settings">
+          <span class="nav-dot"></span>Settings
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="themeToggleBtn" class="btn btn-secondary btn-full" type="button">
+          Switch to Light Theme
+        </button>
+        <p class="sidebar-note">
+          Powered by <strong>Instaloader</strong>. Respects public access, rate limits, and copyright.
+        </p>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileMenuBtn" class="btn btn-icon" type="button" aria-label="Toggle menu">☰</button>
+          <div>
+            <h1 id="pageTitle">Overview</h1>
+            <p id="pageSubtitle" class="muted">Monitor download activity, queue batches, and inspect history.</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span id="serverStatusPill" class="status-pill status-ok">Connected</span>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- OVERVIEW SECTION -->
+        <section id="section-overview" class="view-section active">
+          <div class="stats-grid">
+            <article class="stat-card">
+              <span class="stat-label">Media Downloaded</span>
+              <strong class="stat-value" id="statMediaItems">0</strong>
+              <span class="stat-hint">Posts &amp; reels archived</span>
+            </article>
+            <article class="stat-card">
+              <span class="stat-label">Completed Targets</span>
+              <strong class="stat-value" id="statCompleted">0</strong>
+              <span class="stat-hint">Profiles, posts &amp; hashtags</span>
+            </article>
+            <article class="stat-card">
+              <span class="stat-label">Duplicates Skipped</span>
+              <strong class="stat-value" id="statSkipped">0</strong>
+              <span class="stat-hint">Protected by archive check</span>
+            </article>
+            <article class="stat-card">
+              <span class="stat-label">Failed Attempts</span>
+              <strong class="stat-value" id="statFailed">0</strong>
+              <span class="stat-hint">Errors &amp; invalid targets</span>
+            </article>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Active &amp; Recent Job Progress</h2>
+                <p class="muted">Live execution status for the latest batch or single download.</p>
+              </div>
+              <button class="btn btn-secondary" type="button" data-jump="bulk">New Bulk Batch</button>
+            </div>
+            <div id="overviewJobContainer" class="job-box empty-state">
+              No active jobs yet. Start a download from Bulk, Profile, or Post / Reel Download.
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Supported Workflows &amp; Compliance</h2>
+                <p class="muted">Built on your local Python + Instaloader CLI engine.</p>
+              </div>
+            </div>
+            <div class="info-grid">
+              <div class="info-card">
+                <h3>Supported Targets</h3>
+                <p>Public Instagram profiles, individual posts (<code>/p/</code>), reels (<code>/reel/</code>), IGTV (<code>/tv/</code>), and hashtags (<code>#tag</code>).</p>
+              </div>
+              <div class="info-card">
+                <h3>Organized Output</h3>
+                <p>Automatically separates downloads into <code>profiles/</code>, <code>posts/</code>, <code>reels/</code>, and <code>hashtags/</code> folders when enabled.</p>
+              </div>
+              <div class="info-card">
+                <h3>Terms &amp; Privacy</h3>
+                <p>Does not bypass private-account controls, login walls, CAPTCHA, or Instagram rate limits. Credentials are never stored in tracked files.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- BULK DOWNLOAD SECTION -->
+        <section id="section-bulk" class="view-section">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Bulk URL &amp; Target Downloader</h2>
+                <p class="muted">Paste multiple Instagram URLs, <code>@usernames</code>, or <code>#hashtags</code> (one per line or comma-separated).</p>
+              </div>
+            </div>
+
+            <form id="bulkForm" class="stack-form">
+              <label class="field">
+                <span>Batch Targets</span>
+                <textarea id="bulkInputs" rows="7" placeholder="https://www.instagram.com/natgeo/&#10;https://www.instagram.com/p/C9abc123XYZ/&#10;https://www.instagram.com/reel/D1xyz987ABC/&#10;#photography"></textarea>
+              </label>
+
+              <div class="form-row">
+                <label class="field">
+                  <span>Max Posts per Profile / Hashtag</span>
+                  <input id="bulkMaxCount" type="number" min="1" placeholder="Default from Settings" />
+                </label>
+                <label class="field">
+                  <span>Custom Output Directory</span>
+                  <input id="bulkOutputDir" type="text" placeholder="Default from Settings" />
+                </label>
+              </div>
+
+              <div class="checkbox-row">
+                <label class="checkbox-label">
+                  <input id="bulkSkipDuplicates" type="checkbox" checked />
+                  <span>Prevent duplicate downloads</span>
+                </label>
+                <label class="checkbox-label">
+                  <input id="bulkOrganized" type="checkbox" checked />
+                  <span>Organize into subfolders</span>
+                </label>
+              </div>
+
+              <div class="actions-row">
+                <button id="validateBulkBtn" class="btn btn-secondary" type="button">Validate &amp; Preview</button>
+                <button id="startBulkBtn" class="btn btn-primary" type="submit">Start Bulk Download</button>
+              </div>
+            </form>
+
+            <div id="bulkPreviewBox" class="preview-box hidden"></div>
+            <div id="bulkJobBox" class="job-box hidden"></div>
+          </div>
+        </section>
+
+        <!-- PROFILE DOWNLOAD SECTION -->
+        <section id="section-profile" class="view-section">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Profile Downloader</h2>
+                <p class="muted">Download posts from one or multiple public Instagram profiles.</p>
+              </div>
+            </div>
+
+            <form id="profileForm" class="stack-form">
+              <label class="field">
+                <span>Profile URLs or Usernames (one per line)</span>
+                <textarea id="profileInputs" rows="5" placeholder="natgeo&#10;https://www.instagram.com/nasa/"></textarea>
+              </label>
+              <div class="form-row">
+                <label class="field">
+                  <span>Max Posts per Profile</span>
+                  <input id="profileMaxCount" type="number" min="1" placeholder="Default from Settings" />
+                </label>
+                <label class="field">
+                  <span>Custom Output Directory</span>
+                  <input id="profileOutputDir" type="text" placeholder="Default from Settings" />
+                </label>
+              </div>
+              <div class="actions-row">
+                <button class="btn btn-primary" type="submit">Download Profiles</button>
+              </div>
+            </form>
+            <div id="profileJobBox" class="job-box hidden"></div>
+          </div>
+        </section>
+
+        <!-- POST / REEL DOWNLOAD SECTION -->
+        <section id="section-post" class="view-section">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Post &amp; Reel Downloader</h2>
+                <p class="muted">Enter one or multiple Instagram post (<code>/p/</code>), reel (<code>/reel/</code>), or TV URLs.</p>
+              </div>
+            </div>
+
+            <form id="postForm" class="stack-form">
+              <label class="field">
+                <span>Post / Reel URLs or Shortcodes (one per line)</span>
+                <textarea id="postInputs" rows="5" placeholder="https://www.instagram.com/p/C9abc123XYZ/&#10;https://www.instagram.com/reel/D1xyz987ABC/"></textarea>
+              </label>
+              <div class="form-row">
+                <label class="field">
+                  <span>Custom Output Directory</span>
+                  <input id="postOutputDir" type="text" placeholder="Default from Settings" />
+                </label>
+              </div>
+              <div class="actions-row">
+                <button class="btn btn-primary" type="submit">Download Posts / Reels</button>
+              </div>
+            </form>
+            <div id="postJobBox" class="job-box hidden"></div>
+          </div>
+        </section>
+
+        <!-- DOWNLOAD HISTORY SECTION -->
+        <section id="section-history" class="view-section">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Download History</h2>
+                <p class="muted">Search past downloads, inspect errors, and verify output paths.</p>
+              </div>
+              <div class="actions-row">
+                <button id="refreshHistoryBtn" class="btn btn-secondary" type="button">Refresh</button>
+                <button id="clearHistoryBtn" class="btn btn-danger" type="button">Clear History</button>
+              </div>
+            </div>
+
+            <div class="filter-bar">
+              <input id="historySearch" type="search" placeholder="Search username, shortcode, path, or error..." />
+              <select id="historyStatusFilter">
+                <option value="">All Statuses</option>
+                <option value="completed">Completed</option>
+                <option value="skipped_duplicate">Skipped Duplicate</option>
+                <option value="failed">Failed</option>
+              </select>
+              <select id="historyKindFilter">
+                <option value="">All Types</option>
+                <option value="profile">Profile</option>
+                <option value="post">Post</option>
+                <option value="reel">Reel</option>
+                <option value="hashtag">Hashtag</option>
+              </select>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Time (UTC)</th>
+                    <th>Type</th>
+                    <th>Target</th>
+                    <th>Status</th>
+                    <th>Media</th>
+                    <th>Output / Details</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody">
+                  <tr><td colspan="6" class="empty-cell">No download history recorded yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SETTINGS SECTION -->
+        <section id="section-settings" class="view-section">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Application Settings</h2>
+                <p class="muted">Saved locally in <code>data/config.json</code> (gitignored).</p>
+              </div>
+            </div>
+
+            <form id="settingsForm" class="stack-form">
+              <div class="form-row">
+                <label class="field">
+                  <span>Default Output Directory</span>
+                  <input id="settingOutputDir" type="text" required />
+                </label>
+                <label class="field">
+                  <span>Default Max Count (blank = unlimited)</span>
+                  <input id="settingMaxCount" type="number" min="1" placeholder="10" />
+                </label>
+              </div>
+
+              <div class="form-row">
+                <label class="field">
+                  <span>Theme</span>
+                  <select id="settingTheme">
+                    <option value="dark">Dark</option>
+                    <option value="light">Light</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Polite Delay Between Batch Items (seconds)</span>
+                  <input id="settingDelay" type="number" min="0" max="60" step="0.5" />
+                </label>
+              </div>
+
+              <div class="checkbox-row">
+                <label class="checkbox-label">
+                  <input id="settingOrganized" type="checkbox" />
+                  <span>Organize downloads into type subfolders</span>
+                </label>
+                <label class="checkbox-label">
+                  <input id="settingSkipDuplicates" type="checkbox" />
+                  <span>Enable duplicate download prevention</span>
+                </label>
+              </div>
+
+              <div class="actions-row">
+                <button class="btn btn-primary" type="submit">Save Settings</button>
+                <button id="resetSettingsBtn" class="btn btn-secondary" type="button">Reset Defaults</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Recent Application Logs</h2>
+                <p class="muted">Sensitive credentials are automatically redacted.</p>
+              </div>
+              <button id="refreshLogsBtn" class="btn btn-secondary" type="button">Refresh Logs</button>
+            </div>
+            <pre id="logsBox" class="logs-box">No log entries yet.</pre>
+          </div>
+
+          <div class="panel">
+            <h2>About &amp; Project Information</h2>
+            <p class="muted">
+              Instagram Bulk Downloader v0.2.0 — Built with Python, <code>instaloader</code>, and a local standard-library web dashboard.
+              Repository: <code>likhithsaimidathana-max/instagram</code>.
+            </p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
