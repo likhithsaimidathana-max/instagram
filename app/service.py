@@ -117,6 +117,7 @@ class DownloadService:
         self._loader_factory = loader_factory
         self._jobs: dict[str, JobStatus] = {}
         self._job_order: list[str] = []
+        self._in_flight_keys: set[str] = set()
         self._lock = threading.Lock()
 
     def _get_main_module(self):
@@ -396,7 +397,7 @@ class DownloadService:
             job.status = "running"
 
         cfg = self.config_manager.get()
-        output_dir = Path(job.output_dir)
+        output_dir = Path(job.output_dir).resolve()
         output_dir.mkdir(parents=True, exist_ok=True)
 
         # Record pre-flagged duplicates and invalid items in history
@@ -435,16 +436,23 @@ class DownloadService:
                 )
 
         for idx, target in target_map.items():
+            skip_reason = ""
             with self._lock:
                 item = job.items[idx]
                 job.current_target = target.canonical_url
                 item.status = "running"
+                if job.skip_duplicates:
+                    if target.canonical_key in self._in_flight_keys:
+                        skip_reason = "Skipped: this target is already downloading in another active job."
+                    elif self.history_store.is_duplicate(target.canonical_key):
+                        skip_reason = "Skipped: already downloaded previously (duplicate prevention enabled)."
+                if not skip_reason:
+                    self._in_flight_keys.add(target.canonical_key)
 
-            if job.skip_duplicates and self.history_store.is_duplicate(target.canonical_key):
-                msg = "Skipped: already downloaded previously (duplicate prevention enabled)."
+            if skip_reason:
                 with self._lock:
                     item.status = "skipped_duplicate"
-                    item.error = msg
+                    item.error = skip_reason
                     job.processed_items += 1
                     job.skipped_items += 1
                     job.progress_percent = self._calc_percent(job.processed_items, job.total_items)
@@ -456,7 +464,7 @@ class DownloadService:
                     canonical_key=target.canonical_key,
                     canonical_url=target.canonical_url,
                     status="skipped_duplicate",
-                    error=msg,
+                    error=skip_reason,
                 )
                 self.logger.info("Job %s skipped duplicate %s", job_id, target.canonical_key)
                 continue
@@ -526,6 +534,9 @@ class DownloadService:
                     target.canonical_key,
                     friendly_error,
                 )
+            finally:
+                with self._lock:
+                    self._in_flight_keys.discard(target.canonical_key)
 
             if cfg.request_delay_seconds > 0:
                 time.sleep(cfg.request_delay_seconds)
@@ -588,3 +599,38 @@ class DownloadService:
         stats["active_jobs"] = active_jobs
         stats["recent_jobs_count"] = len(jobs)
         return stats
+
+    def check_output_access(self, output_dir: Path | str | None = None) -> dict[str, Any]:
+        """Resolve the destination folder and verify read/write access without leaving artifacts."""
+        cfg = self.config_manager.get()
+        raw_path = str(output_dir).strip() if output_dir else cfg.output_dir
+        resolved = Path(raw_path).expanduser().resolve()
+        existed = resolved.exists()
+        readable = False
+        writable = False
+        file_count = 0
+        error = ""
+
+        try:
+            resolved.mkdir(parents=True, exist_ok=True)
+            entries = [p for p in resolved.rglob("*") if p.is_file()]
+            readable = True
+            file_count = len(entries)
+
+            probe = resolved / f".access_check_{uuid.uuid4().hex[:8]}.tmp"
+            probe.write_text("ok", encoding="utf-8")
+            probe.unlink()
+            writable = True
+        except OSError as exc:
+            error = redact_sensitive(str(exc))
+
+        return {
+            "configured_path": raw_path,
+            "resolved_path": str(resolved),
+            "existed_before_check": existed,
+            "readable": readable,
+            "writable": writable,
+            "file_count": file_count,
+            "organized_folders": cfg.organized_folders,
+            "error": error,
+        }

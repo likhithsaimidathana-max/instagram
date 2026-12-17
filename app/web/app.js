@@ -138,12 +138,43 @@ function pollJob(jobId, containerId) {
   activePollers.set(containerId, setInterval(update, 1000));
 }
 
+async function runStorageCheck(targetContainerId, customPath = null) {
+  const box = document.getElementById(targetContainerId);
+  if (!box) return;
+  box.classList.remove("hidden");
+  const query = customPath ? `?path=${encodeURIComponent(customPath)}` : "";
+  try {
+    const info = await apiFetch(`/api/storage-check${query}`);
+    const accessOk = info.readable && info.writable;
+    box.innerHTML = `
+      <div class="panel-header" style="margin-bottom: 6px;">
+        <div>
+          <strong>Destination Folder:</strong> <code>${escapeHtml(info.resolved_path)}</code>
+        </div>
+        <span class="status-pill ${accessOk ? "status-ok" : "status-err"}">
+          ${accessOk ? "Read & Write OK" : "Access Restricted"}
+        </span>
+      </div>
+      <p class="muted">
+        Readable: <strong>${info.readable ? "Yes" : "No"}</strong> ·
+        Writable: <strong>${info.writable ? "Yes" : "No"}</strong> ·
+        Subfolder organization: <strong>${info.organized_folders ? "Enabled" : "Flat"}</strong> ·
+        Files currently in folder: <strong>${escapeHtml(info.file_count)}</strong>
+        ${info.error ? `· Error: <span style="color: var(--danger);">${escapeHtml(info.error)}</span>` : ""}
+      </p>
+    `;
+  } catch (err) {
+    box.innerHTML = `<span style="color: var(--danger);">${escapeHtml(err.message)}</span>`;
+  }
+}
+
 async function refreshOverview() {
   try {
     const [stats, jobsPayload] = await Promise.all([
       apiFetch("/api/stats"),
       apiFetch("/api/jobs?limit=1"),
     ]);
+    await runStorageCheck("overviewStorageBox");
     document.getElementById("statMediaItems").textContent = stats.total_media_items ?? 0;
     document.getElementById("statCompleted").textContent = stats.completed_count ?? 0;
     document.getElementById("statSkipped").textContent = stats.skipped_duplicates_count ?? 0;
@@ -355,9 +386,20 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
       applyTheme(currentSettings.theme);
       showToast("Settings saved.");
+      await runStorageCheck("settingsStorageBox", currentSettings.output_dir);
+      await runStorageCheck("overviewStorageBox");
     } catch (err) {
       showToast(err.message, true);
     }
+  });
+
+  document.getElementById("overviewStorageCheckBtn").addEventListener("click", () => {
+    runStorageCheck("overviewStorageBox");
+  });
+
+  document.getElementById("testStorageBtn").addEventListener("click", () => {
+    const customPath = document.getElementById("settingOutputDir").value.trim();
+    runStorageCheck("settingsStorageBox", customPath || null);
   });
 
   document.getElementById("resetSettingsBtn").addEventListener("click", async () => {

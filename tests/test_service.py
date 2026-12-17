@@ -169,6 +169,47 @@ class TestServiceAndCli(unittest.TestCase):
         self.assertNotIn("tok_123", redacted)
         self.assertNotIn("ghp_secret999", redacted)
 
+    def test_output_access_check_and_concurrent_duplicate_guard(self) -> None:
+        import threading
+        import time
+
+        target_dir = self.root / "checked_downloads"
+        access = self.service.check_output_access(target_dir)
+        self.assertTrue(access["readable"])
+        self.assertTrue(access["writable"])
+        self.assertEqual(Path(access["resolved_path"]), target_dir.resolve())
+
+        entered = threading.Event()
+        release = threading.Event()
+
+        def slow_post(_ctx, sc: str):
+            entered.set()
+            release.wait(timeout=2)
+            return _FakePost(sc)
+
+        with patch.object(instaloader.Post, "from_shortcode", side_effect=slow_post):
+            job1 = self.service.submit_batch_async(
+                "https://www.instagram.com/p/Concurrent1/",
+                output_dir=target_dir,
+            )
+            self.assertTrue(entered.wait(timeout=2))
+            job2 = self.service.submit_batch_async(
+                "https://www.instagram.com/p/Concurrent1/",
+                output_dir=target_dir,
+            )
+            time.sleep(0.05)
+            release.set()
+
+            for _ in range(30):
+                j1 = self.service.get_job(job1.job_id)
+                j2 = self.service.get_job(job2.job_id)
+                if j1 and j2 and j1.status not in {"queued", "running"} and j2.status not in {"queued", "running"}:
+                    break
+                time.sleep(0.05)
+
+        self.assertEqual(j1.completed_items, 1)
+        self.assertEqual(j2.skipped_items, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

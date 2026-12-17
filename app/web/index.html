@@ -91,6 +91,17 @@
           <div class="panel">
             <div class="panel-header">
               <div>
+                <h2>Download Storage &amp; Folder Access</h2>
+                <p class="muted">Resolved local directory where downloaded media is saved.</p>
+              </div>
+              <button id="overviewStorageCheckBtn" class="btn btn-secondary" type="button">Test Folder Access</button>
+            </div>
+            <div id="overviewStorageBox" class="job-box" style="margin-top: 0;">Checking folder access...</div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
                 <h2>Active &amp; Recent Job Progress</h2>
                 <p class="muted">Live execution status for the latest batch or single download.</p>
               </div>
@@ -336,8 +347,10 @@
 
               <div class="actions-row">
                 <button class="btn btn-primary" type="submit">Save Settings</button>
+                <button id="testStorageBtn" class="btn btn-secondary" type="button">Test Folder Access</button>
                 <button id="resetSettingsBtn" class="btn btn-secondary" type="button">Reset Defaults</button>
               </div>
+              <div id="settingsStorageBox" class="preview-box hidden"></div>
             </form>
           </div>
 

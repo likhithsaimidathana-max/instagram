@@ -13,7 +13,7 @@
 | Bytecode compilation | `uv run python -m py_compile main.py app/__init__.py app/config.py app/history.py app/logging_setup.py app/server.py app/service.py app/validators.py` | All Python source modules | **PASS** (exit 0) |
 | CLI help smoke check | `uv run python main.py --help` | Argument parser & all CLI flags | **PASS** (exit 0) |
 | Baseline CLI tests | `uv run python -m unittest -v test_main.py` | 5 unit tests (`extract_shortcode`, `parse_args`, invalid `--max-count`) | **PASS** (5/5 OK) |
-| Application & API suite | `uv run python -m unittest discover -s tests -v` | 11 tests across `test_validators.py`, `test_service.py`, `test_server.py` (Instaloader network calls mocked with temp directories) | **PASS** (11/11 OK) |
+| Application & API suite | `uv run python -m unittest discover -s tests -v` | 12 tests across `test_validators.py`, `test_service.py`, `test_server.py` (Instaloader network calls mocked with temp directories) | **PASS** (12/12 OK) |
 
 ## Covered Scenarios
 1. **Existing CLI compatibility:** Verified `extract_shortcode`, `parse_args`, `--max-count 0` exit code `2`, `--batch-file`, and `--urls`.

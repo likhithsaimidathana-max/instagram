@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 from urllib.error import HTTPError
+from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 import instaloader
@@ -121,6 +122,14 @@ class TestDashboardServer(unittest.TestCase):
 
         status, _ = _http_json(f"{self.base_url}/api/history", method="DELETE")
         self.assertEqual(status, 200)
+
+        status, storage = _http_json(
+            f"{self.base_url}/api/storage-check?path={quote(str(self.root / 'web_dl'))}"
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(storage["readable"])
+        self.assertTrue(storage["writable"])
+        self.assertIn("resolved_path", storage)
 
 
 if __name__ == "__main__":

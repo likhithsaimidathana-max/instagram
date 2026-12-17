@@ -132,6 +132,11 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"logs": get_recent_logs(limit=limit)})
             return
 
+        if path == "/api/storage-check":
+            target_path = query.get("path", [None])[0]
+            self._send_json(HTTPStatus.OK, self.service.check_output_access(target_path))
+            return
+
         self._send_static(path)
 
     def do_POST(self) -> None:  # noqa: N802
